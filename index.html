@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>細胞分裂與減數分裂｜學生互動實驗室 × 排序遊戲 × 填圖錯題診斷</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:rgba(18,26,42,0.95); --text:#f8fafc; --muted:#94a3b8;
+      --blue:#38bdf8; --green:#4ade80; --pink:#f472b6; --teal:#2dd4bf; --amber:#facc15; --red:#ff3b5c;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:radial-gradient(circle at 50% 0%,#172554 0%,#0b1120 68%); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    header { background:rgba(10,15,28,0.96); border-bottom:1px solid rgba(255,255,255,0.12); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:1.15rem; color:#fff; }
+    header p { font-size:0.76rem; color:var(--muted); }
+    .bar { background:rgba(15,23,42,0.94); border-bottom:1px solid rgba(255,255,255,0.1); padding:9px 18px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mode-switch { display:inline-flex; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px; gap:4px; flex-wrap:wrap; }
+    .mode-btn { border:none; background:transparent; color:var(--muted); padding:7px 15px; border-radius:999px; font-size:0.86rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .mode-btn.act-exp { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .mode-btn.act-ord { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .mode-btn.act-lbl { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .student-bar { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px 10px; }
+    .student-bar input { background:transparent; border:none; color:#fff; outline:none; font-size:0.84rem; font-weight:700; }
+    .wrap { max-width:980px; margin:18px auto; padding:0 16px; }
+    .panel { display:none; background:var(--card); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:20px 22px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
+    .panel.active { display:block; }
+    .btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:9px; border:none; font-size:0.84rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn.primary { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+    .btn.green { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .btn.pink { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .btn.teal { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .btn.outline { background:rgba(255,255,255,0.08); color:#f8fafc; border:1px solid rgba(255,255,255,0.18); }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; justify-content:center; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:12px 0; }
+    .trial-box { background:rgba(255,255,255,0.04); border:1px solid rgba(74,222,128,0.35); border-radius:12px; padding:10px; text-align:center; }
+    .trial-box input { width:100%; background:#0b1120; border:1px solid rgba(255,255,255,0.22); border-radius:8px; color:#fff; font-size:1.1rem; font-weight:800; text-align:center; padding:6px; margin-top:6px; }
+    .kpi { background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px; text-align:center; }
+    .kpi .k-v { font-size:1.35rem; font-weight:800; margin-top:3px; color:var(--blue); }
+    .slots-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(10,15,28,0.75); border:1px dashed rgba(244,114,182,0.45); border-radius:12px; padding:12px; margin:10px 0; min-height:78px; }
+    .slot { flex:1 1 115px; min-height:62px; background:rgba(255,255,255,0.04); border:1.5px dashed rgba(148,163,184,0.4); border-radius:10px; padding:6px; text-align:center; cursor:pointer; }
+    .slot.filled { border-style:solid; border-color:var(--pink); background:rgba(236,72,153,0.15); }
+    .slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.2)!important; }
+    .slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.22)!important; }
+    .bank { display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin:10px 0; }
+    .chip { background:#1e293b; border:1.5px solid rgba(56,189,248,0.5); color:#fff; border-radius:9px; padding:7px 12px; font-size:0.84rem; font-weight:700; cursor:pointer; }
+    .chip:hover { border-color:var(--amber); }
+    .feedback { padding:11px 14px; border-radius:11px; margin:10px 0; font-size:0.86rem; line-height:1.5; display:none; }
+    .feedback.show { display:block; }
+    .feedback.ok { background:rgba(34,197,94,0.16); border:1px solid var(--green); color:#dcfce7; }
+    .feedback.err { background:rgba(239,68,68,0.16); border:1px solid var(--red); color:#fee2e2; }
+    .lbl-card { background:rgba(15,23,42,0.85); border:1px solid rgba(45,212,191,0.3); border-radius:14px; padding:12px; }
+    .lbl-slot { background:rgba(15,23,42,0.92); border:1.8px dashed rgba(45,212,191,0.6); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .lbl-slot.sel { border-style:solid; border-color:var(--amber); box-shadow:0 0 10px rgba(250,204,21,0.4); }
+    .lbl-slot.filled { border-style:solid; border-color:var(--teal); background:rgba(13,148,136,0.22); }
+    .lbl-slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.22)!important; }
+    .lbl-slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.24)!important; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,10,22,0.9); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .dash { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:18px; width:min(98vw,1080px); max-height:92vh; overflow-y:auto; padding:18px 20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+    th, td { padding:7px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+    th { background:rgba(30,41,59,0.9); color:#7dd3fc; }
+    @media (max-width:760px) { .grid-5,.grid-4,.grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="labTitle"></h1><p id="labSub"></p></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="openDashBtn" type="button">📊 全班統計與錯題人數看板</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="mode-switch">
+      <button class="mode-btn act-exp" data-mode="exp">📏 實驗五次登錄</button>
+      <button class="mode-btn" data-mode="order">🧠 科學路徑排序遊戲</button>
+      <button class="mode-btn" data-mode="label">🩻 8 格圖解填圖測驗</button>
+    </div>
+    <div class="student-bar">
+      <span>👤</span>
+      <input id="seatInput" style="width:66px;" placeholder="座號" maxlength="10" />
+      <input id="nameInput" style="width:108px;" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- MODE 1: 5-Trial Experiment Logger -->
+    <section class="panel active" id="panel-exp">
+      <h2 id="expTitle" style="color:var(--green);"></h2>
+      <p id="expDesc" style="font-size:0.86rem; color:var(--muted); margin-top:4px;"></p>
+      <div class="grid-5" id="expInputs"></div>
+      <div class="grid-4">
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">五次平均</div><div class="k-v" id="expAvg" style="color:var(--green);">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">標準差 SD</div><div class="k-v" id="expSd">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">第 5 － 第 1 次</div><div class="k-v" id="expDiff">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">趨勢判讀</div><div class="k-v" id="expHint" style="font-size:0.86rem;color:var(--amber);">輸入 5 次計算</div></div>
+      </div>
+      <div class="feedback" id="expMsg"></div>
+      <div class="btn-row">
+        <button class="btn green" id="uploadExpBtn" type="button">☁️ 上傳五次數據至全班看板</button>
+        <button class="btn outline" id="fillSampleBtn" type="button">🧪 填入範例數值</button>
+        <button class="btn outline" id="clearExpBtn" type="button">🧹 清空</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: 4-Stage Ordering Game -->
+    <section class="panel" id="panel-order">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="color:var(--pink);">🧠 科學流程／路徑排序大挑戰（4 關）</h2>
+        <button class="btn outline" id="ordOpenDashBtn" type="button" style="border-color:var(--pink); color:#fbcfe8;">📊 查看全班正確率</button>
+      </div>
+      <div class="grid-4" id="ordTabs"></div>
+      <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.3); border-radius:12px; padding:12px;">
+        <strong id="ordTitle" style="font-size:1rem; color:#fff;"></strong>
+        <p id="ordDesc" style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;"></p>
+        <div id="ordTrap" style="font-size:0.78rem; color:var(--amber); margin-top:4px;"></div>
+      </div>
+      <div class="slots-wrap" id="ordSlots"></div>
+      <div class="bank" id="ordBank"></div>
+      <div class="feedback" id="ordFb"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="ordCheckBtn" type="button">✅ 送出本關排序檢查</button>
+        <button class="btn outline" id="ordClearBtn" type="button">🧹 清空重排</button>
+        <button class="btn green" id="ordNextBtn" type="button" style="display:none;">➡️ 下一關</button>
+        <button class="btn primary" id="ordUploadBtn" type="button" style="display:none;">☁️ 送出 4 關成績至全班看板</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: 8-Blank Labeling Quiz -->
+    <section class="panel" id="panel-label">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 id="lblMainTitle" style="color:var(--teal);"></h2>
+        <button class="btn outline" id="lblOpenDashBtn" type="button" style="border-color:var(--teal); color:#99f6e4;">🚨 查看各題錯題人數統計</button>
+      </div>
+      <div class="lbl-card" style="margin:12px 0; padding:12px; background:linear-gradient(135deg,#0f132e,#1b1035); border:1px solid rgba(192,132,252,0.45);">
+        <div style="font-size:0.86rem; font-weight:700; color:#e9d5ff; margin-bottom:8px; text-align:center;">🧬 細胞分裂（上）vs. 減數分裂與受精（下）染色體變化圖解（請依 ①～⑧ 填圖）</div>
+        <svg viewBox="0 0 880 350" style="width:100%; height:auto; max-height:350px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="880" height="350" rx="14" fill="#090d1e"/>
+
+          <!-- TOP BAND: MITOSIS (細胞分裂 2N -> 2N) -->
+          <rect x="14" y="14" width="852" height="142" rx="12" fill="#0e2238" stroke="#38bdf8" stroke-width="2"/>
+          <text x="30" y="36" fill="#7dd3fc" font-size="13.5" font-weight="bold">【細胞分裂】體細胞生長・修補（複製 1 次、分裂 1 次、1 變 2、2N → 2N）</text>
+
+          <!-- Mother Cell 2N (2 pairs: Blue/Pink long, Yellow/Green short) -->
+          <circle cx="95" cy="96" r="42" fill="#172554" stroke="#60a5fa" stroke-width="2.5"/>
+          <line x1="78" y1="68" x2="78" y2="112" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+          <line x1="90" y1="68" x2="90" y2="112" stroke="#f472b6" stroke-width="5" stroke-linecap="round"/>
+          <line x1="106" y1="84" x2="106" y2="112" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <line x1="118" y1="84" x2="118" y2="112" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
+          <text x="95" y="150" fill="#cbd5e1" font-size="11" text-anchor="middle">母細胞 2N (4條2對)</text>
+
+          <!-- Arrow ① -->
+          <line x1="145" y1="96" x2="215" y2="96" stroke="#fde047" stroke-width="3"/>
+          <polygon points="222,96 210,90 210,102" fill="#fde047"/>
+          <rect x="148" y="64" width="70" height="24" rx="8" fill="#854d0e" stroke="#fde047" stroke-width="1.5"/>
+          <text x="183" y="81" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">① 複製1次</text>
+
+          <!-- Duplicated X-Chromosomes Cell -->
+          <circle cx="285" cy="96" r="44" fill="#172554" stroke="#fde047" stroke-width="2.5"/>
+          <!-- 4 X-shapes lined up -->
+          <g stroke-width="4" stroke-linecap="round">
+            <line x1="256" y1="74" x2="268" y2="108" stroke="#38bdf8"/><line x1="268" y1="74" x2="256" y2="108" stroke="#38bdf8"/>
+            <line x1="274" y1="74" x2="286" y2="108" stroke="#f472b6"/><line x1="286" y1="74" x2="274" y2="108" stroke="#f472b6"/>
+            <line x1="292" y1="84" x2="302" y2="108" stroke="#facc15"/><line x1="302" y1="84" x2="292" y2="108" stroke="#facc15"/>
+            <line x1="307" y1="84" x2="317" y2="108" stroke="#4ade80"/><line x1="317" y1="84" x2="307" y2="108" stroke="#4ade80"/>
+          </g>
+          <text x="285" y="150" fill="#fde047" font-size="11" text-anchor="middle">X形複製染色體排中央</text>
+
+          <!-- Arrow ② Mitosis Separation -->
+          <line x1="338" y1="96" x2="482" y2="96" stroke="#38bdf8" stroke-width="3"/>
+          <polygon points="489,96 477,90 477,102" fill="#38bdf8"/>
+          <rect x="348" y="62" width="128" height="26" rx="8" fill="#0369a1" stroke="#7dd3fc" stroke-width="1.5"/>
+          <text x="412" y="80" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">② 複製分離(分1次)</text>
+
+          <!-- ③ 2 Daughter Cells (2N each!) -->
+          <rect x="500" y="48" width="348" height="96" rx="12" fill="#0c4a6e" fill-opacity="0.55" stroke="#4ade80" stroke-width="2"/>
+          <circle cx="570" cy="96" r="36" fill="#172554" stroke="#4ade80" stroke-width="2.5"/>
+          <line x1="554" y1="74" x2="554" y2="110" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="564" y1="74" x2="564" y2="110" stroke="#f472b6" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="576" y1="86" x2="576" y2="110" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="586" y1="86" x2="586" y2="110" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round"/>
+
+          <circle cx="670" cy="96" r="36" fill="#172554" stroke="#4ade80" stroke-width="2.5"/>
+          <line x1="654" y1="74" x2="654" y2="110" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="664" y1="74" x2="664" y2="110" stroke="#f472b6" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="676" y1="86" x2="676" y2="110" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="686" y1="86" x2="686" y2="110" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="776" y="88" fill="#86efac" font-size="13" font-weight="bold" text-anchor="middle">③ 2 個 2N 子細胞</text>
+          <text x="776" y="108" fill="#e2e8f0" font-size="11" text-anchor="middle">仍具成對同源染色體</text>
+          <text x="776" y="126" fill="#fde047" font-size="11" text-anchor="middle">與母細胞完全相同！</text>
+
+          <!-- BOTTOM BAND: MEIOSIS (減數分裂 2N -> N) + FERTILIZATION -->
+          <rect x="14" y="168" width="852" height="168" rx="12" fill="#1e1236" stroke="#c084fc" stroke-width="2"/>
+          <text x="30" y="190" fill="#e9d5ff" font-size="13.5" font-weight="bold">【減數分裂＋受精】生殖器官產配子（只複製 1 次、連分 2 次、1 變 4、2N → N → 受精恢復 2N）</text>
+
+          <!-- ④ Homologous Pair Cell -->
+          <circle cx="88" cy="258" r="42" fill="#3b0764" stroke="#f472b6" stroke-width="2.5"/>
+          <g stroke-width="4.5" stroke-linecap="round">
+            <line x1="68" y1="234" x2="78" y2="270" stroke="#38bdf8"/><line x1="78" y1="234" x2="68" y2="270" stroke="#38bdf8"/>
+            <line x1="84" y1="234" x2="94" y2="270" stroke="#f472b6"/><line x1="94" y1="234" x2="84" y2="270" stroke="#f472b6"/>
+            <line x1="102" y1="248" x2="112" y2="272" stroke="#facc15"/><line x1="112" y1="248" x2="102" y2="272" stroke="#facc15"/>
+          </g>
+          <rect x="26" y="305" width="128" height="23" rx="7" fill="#831843" stroke="#f472b6" stroke-width="1.5"/>
+          <text x="90" y="321" fill="#fff" font-size="11.5" font-weight="bold" text-anchor="middle">④ 成對同源染色體</text>
+
+          <!-- Arrow ⑤ Meiosis I -->
+          <line x1="136" y1="258" x2="246" y2="258" stroke="#f472b6" stroke-width="3"/>
+          <polygon points="253,258 241,252 241,264" fill="#f472b6"/>
+          <rect x="142" y="220" width="102" height="28" rx="8" fill="#9d174d" stroke="#fbcfe8" stroke-width="1.5"/>
+          <text x="193" y="239" fill="#fff" font-size="11.5" font-weight="bold" text-anchor="middle">⑤ 一分同源分離</text>
+          <text x="193" y="276" fill="#fda4af" font-size="10.5" text-anchor="middle">套數立刻 2N→N!</text>
+
+          <!-- After Meiosis I (2 cells, N duplicated) -->
+          <circle cx="290" cy="232" r="26" fill="#312e81" stroke="#a78bfa" stroke-width="2"/>
+          <line x1="278" y1="218" x2="288" y2="242" stroke="#38bdf8" stroke-width="3.5"/><line x1="288" y1="218" x2="278" y2="242" stroke="#38bdf8" stroke-width="3.5"/>
+          <line x1="296" y1="224" x2="304" y2="242" stroke="#facc15" stroke-width="3.5"/><line x1="304" y1="224" x2="296" y2="242" stroke="#facc15" stroke-width="3.5"/>
+
+          <circle cx="290" cy="292" r="26" fill="#312e81" stroke="#a78bfa" stroke-width="2"/>
+          <line x1="278" y1="278" x2="288" y2="302" stroke="#f472b6" stroke-width="3.5"/><line x1="288" y1="278" x2="278" y2="302" stroke="#f472b6" stroke-width="3.5"/>
+          <line x1="296" y1="284" x2="304" y2="302" stroke="#4ade80" stroke-width="3.5"/><line x1="304" y1="284" x2="296" y2="302" stroke="#4ade80" stroke-width="3.5"/>
+
+          <!-- Arrow ⑥ Meiosis II -->
+          <line x1="322" y1="258" x2="432" y2="258" stroke="#c084fc" stroke-width="3"/>
+          <polygon points="439,258 427,252 427,264" fill="#c084fc"/>
+          <rect x="328" y="220" width="102" height="28" rx="8" fill="#5b21b6" stroke="#ddd6fe" stroke-width="1.5"/>
+          <text x="379" y="239" fill="#fff" font-size="11.5" font-weight="bold" text-anchor="middle">⑥ 二分複製分離</text>
+          <text x="379" y="276" fill="#ddd6fe" font-size="10.5" text-anchor="middle">不再複製直接分!</text>
+
+          <!-- ⑦ 4 Gametes (N, unpaired!) -->
+          <rect x="448" y="204" width="218" height="120" rx="12" fill="#2e1065" stroke="#fde047" stroke-width="2"/>
+          <g>
+            <circle cx="484" cy="238" r="20" fill="#1e293b" stroke="#fde047" stroke-width="2"/>
+            <line x1="478" y1="226" x2="478" y2="248" stroke="#38bdf8" stroke-width="4"/><line x1="490" y1="234" x2="490" y2="248" stroke="#facc15" stroke-width="4"/>
+            <circle cx="534" cy="238" r="20" fill="#1e293b" stroke="#fde047" stroke-width="2"/>
+            <line x1="528" y1="226" x2="528" y2="248" stroke="#38bdf8" stroke-width="4"/><line x1="540" y1="234" x2="540" y2="248" stroke="#facc15" stroke-width="4"/>
+            <circle cx="584" cy="238" r="20" fill="#1e293b" stroke="#fde047" stroke-width="2"/>
+            <line x1="578" y1="226" x2="578" y2="248" stroke="#f472b6" stroke-width="4"/><line x1="590" y1="234" x2="590" y2="248" stroke="#4ade80" stroke-width="4"/>
+            <circle cx="634" cy="238" r="20" fill="#1e293b" stroke="#fde047" stroke-width="2"/>
+            <line x1="628" y1="226" x2="628" y2="248" stroke="#f472b6" stroke-width="4"/><line x1="640" y1="234" x2="640" y2="248" stroke="#4ade80" stroke-width="4"/>
+          </g>
+          <text x="557" y="284" fill="#fde047" font-size="12.5" font-weight="bold" text-anchor="middle">⑦ 4 個單套配子 (N)</text>
+          <text x="557" y="304" fill="#e2e8f0" font-size="11" text-anchor="middle">各 2 條・減半且【不成對】！</text>
+
+          <!-- ⑧ Fertilization -->
+          <rect x="680" y="204" width="172" height="120" rx="12" fill="#4c0519" stroke="#fb7185" stroke-width="2"/>
+          <text x="766" y="230" fill="#fda4af" font-size="13" font-weight="bold" text-anchor="middle">💖 ⑧ 精卵結合</text>
+          <text x="766" y="256" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">N(23) ＋ N(23)</text>
+          <text x="766" y="280" fill="#86efac" font-size="14" font-weight="bold" text-anchor="middle">➔ 2N 受精卵(46)</text>
+          <text x="766" y="306" fill="#fde047" font-size="11" text-anchor="middle">恢復成對維持世代恆定!</text>
+        </svg>
+      </div>
+      <div class="grid-2">
+        <div class="lbl-card">
+          <strong id="lblLeftTitle" style="color:#99f6e4; display:block; margin-bottom:10px;"></strong>
+          <div id="lblLeftSlots"></div>
+        </div>
+        <div class="lbl-card">
+          <strong id="lblRightTitle" style="color:#7dd3fc; display:block; margin-bottom:10px;"></strong>
+          <div id="lblRightSlots"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#fde047; margin-top:6px;">🏷️ 名詞牌庫（點選標籤即可依序填入選中空格；點已填空格可收回）：</div>
+      <div class="bank" id="lblBank"></div>
+      <div class="feedback" id="lblFb"></div>
+      <div class="btn-row">
+        <button class="btn teal" id="lblCheckBtn" type="button">✅ 送出 8 格填圖批改</button>
+        <button class="btn primary" id="lblUploadBtn" type="button" style="display:none;">☁️ 送出至全班錯題人數統計</button>
+        <button class="btn outline" id="lblClearBtn" type="button">🧹 清空重填</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unified Class Dashboard Modal -->
+  <div class="modal-bg" id="dashModal">
+    <div class="dash">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="font-size:1.15rem;">📊 全班即時統計看板（實驗趨勢 × 路徑正確率 × 填圖錯題人數）</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn outline" id="dashRefreshBtn" type="button">⟳ 同步雲端</button>
+          <button class="btn outline" id="dashDemoBtn" type="button">🧪 預覽 20 人示範數據</button>
+          <button class="btn outline" id="dashCsvBtn" type="button">📥 匯出錯題 CSV</button>
+          <button class="btn outline" id="closeDashBtn" type="button" style="border-color:var(--red); color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start; margin-bottom:12px;" id="dashTabs">
+        <button class="btn primary" data-dt="label" type="button">🩻 填圖各題錯題人數</button>
+        <button class="btn outline" data-dt="order" type="button">🧠 排序測驗正確率</button>
+        <button class="btn outline" data-dt="exp" type="button">📏 實驗五次趨勢</button>
+      </div>
+      <div id="dashContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_CONFIG = {"unit_id": "bio7b-ch1-1-cell-division", "grade": "國中自然科學第二冊（七下生物）", "chapter": "第 1 章 生殖｜1-1 細胞分裂與減數分裂", "title": "細胞分裂與減數分裂", "subtitle": "科技輔助自主學習四學模式公開授課完整套件", "comic_theme": "染色體雙胞胎特攻隊：細胞分裂 vs. 減數分裂大決戰", "teacher_placeholder": "____________", "class_placeholder": "七年 ____ 班", "online_urls": {"portal": "https://otterlin.github.io/division-lesson-hub/", "lab": "https://otterlin.github.io/division-lab/"}, "learning_objectives": ["能辨識染色體位於細胞核內、由 DNA 與蛋白質構成，並區分體細胞的成對「同源染色體（2N）」與配子的不成對「單套染色體（N）」。", "能比較「細胞分裂（複製 1 次、分裂 1 次、1 變 2、2N→2N）」與「減數分裂（複製 1 次、分裂 2 次、1 變 4、2N→N）」的過程、發生地點與生物學意義。", "能追蹤人類生殖母細胞在減數分裂與受精作用五階段的 DNA 染色分體數變化曲線（46→92→46→23→46），解釋減數分裂維持物種世代染色體數目恆定的重要性。"], "misconceptions": [{"myth": "減數分裂會連續分裂兩次產生 4 個子細胞，所以染色體也要「複製兩次」才夠分？", "truth": "會考頭號大陷阱！無論細胞分裂或減數分裂，染色體都【只複製 1 次】！減數分裂因為「複製 1 次、分裂 2 次」，子細胞染色體數才會減半（2N → N）！"}, {"myth": "成熟的精子與卵子裡面依然含有成對的同源染色體？", "truth": "錯！減數分裂第一次分裂時同源染色體就已分離，因此成熟的精子與卵子中【沒有】成對同源染色體（僅單套 N＝23 條），直到受精才重新配對恢復 2N！"}, {"myth": "受精卵長成小嬰兒與受傷皮膚癒合，是因為進行了減數分裂？", "truth": "錯！生長發育、細胞更新、傷口修補與無性生殖全靠【細胞分裂】（2N→2N）；只有製造精子、卵子等生殖配子進行有性生殖時才進行【減數分裂】！"}], "four_learning_flow": [{"phase": "學生自學", "minutes": 5, "color": "#0284C7", "title": "雙胞胎召集・分裂預測定標", "student_action": "閱讀《染色體雙胞胎特攻隊》人物與擬人化四格彩漫，預測若精子與卵子沒有減半，下一代人類染色體會變成幾條並定標。", "teacher_action": "以「爸爸 46 條 ＋ 媽媽 46 條 ＝ 寶寶為何仍是 46 條而非 92 條？」懸疑提問導入減數分裂。"}, {"phase": "組內共學", "minutes": 18, "color": "#16A34A", "title": "人類減數分裂五階段 DNA 曲線探究", "student_action": "分組操作兩對雙色染色體卡模擬「複製 1 次 → 同源分離 → 複製分離 → 受精」，記錄 5 階段單一細胞內染色分體數（46→92→46→23→46）上傳全班看板。", "teacher_action": "巡視檢核小組是否誤將同源染色體在細胞分裂時配對分離，引導明確區分「第一次分裂分同源、第二次分裂分複製」。"}, {"phase": "組間互學", "minutes": 12, "color": "#7C3AED", "title": "分裂流程排序 × 8 格染色體解剖填圖", "student_action": "挑戰 4 關「細胞分裂／減數分裂／人類世代 46→23→46／複製次數陷阱排序」與「8 格分裂比較填圖測驗」，依錯題人數看板互教破盲點。", "teacher_action": "大螢幕投影全班排序正確率與「各題錯題人數統計」，聚焦「複製僅 1 次」與「配子無同源染色體」。"}, {"phase": "教師導學", "minutes": 10, "color": "#D97706", "title": "高錯題收斂・比較總表與生命延續遷移", "student_action": "完成細胞分裂 vs. 減數分裂六維度比較表，思考唐氏症（多一條第 21 號染色體）與減數分裂分離異常的關聯，填寫學習單自評。", "teacher_action": "針對看板紅字高錯題收斂講解，總結減數分裂與受精作用共同維繫物種染色體恆定與遺傳多樣性。"}], "observation_dimensions": [{"title": "維度一：自主定標自學", "desc": "學生能由 46+46 為何等於 46 的認知衝突出發，運用漫畫線索設定本節探究目標。"}, {"title": "維度二：染色體模擬與數據共學", "desc": "小組合作正確操作雙色染色體移動並登錄 5 階段 DNA 數量曲線（46→92→46→23→46）。"}, {"title": "維度三：流程排序與錯題互學", "desc": "能透過排序遊戲與 8 格分裂比較填圖錯題看板，主動破解「複製 1 次」與「同源分離」迷思。"}, {"title": "維度四：比較遷移與生命反思", "desc": "能精準對照兩種分裂差異，並理解減數分裂對生物遺傳多樣性與生命延續的意義。"}], "discussion_prompts": ["學生操作雙色染色體卡模擬時，能否清楚分辨「同源染色體分離（減數 I）」與「複製染色體分離（減數 II／細胞分裂）」？", "「8 格細胞分裂 vs. 減數分裂填圖錯題人數看板」揭露了哪些最常答錯的關鍵節點？", "以「擬人化粉藍染色體雙胞胎拔河分開」彩漫搭配五階段 DNA 曲線（46→92→46→23→46），對學習落後學生的視覺鷹架效果如何？", "本單元作為第 1 章生殖與第 2 章孟德爾遺傳的橋樑，課末如何預留伏筆銜接基因分離律？"], "experiment": {"name": "人類減數分裂至受精五階段 DNA（染色分體）數量追蹤（條）", "unit_label": "條", "instruction": "追蹤一個人類生殖母細胞經歷完整減數分裂與受精的 5 個階段（①分裂前母細胞 2N、②複製 1 次後準備期、③第一次分裂後[同源分離]、④第二次分裂後[成熟配子 N]、⑤精卵受精後受精卵 2N），輸入各階段單一細胞內染色分體數（條）並上傳全班看板！", "sample_values": [46, 92, 46, 23, 46], "trend_hint": "46 → 92（複製1次）→ 46（分同源）→ 23（配子減半）→ 46（受精恢復成對），首尾同為 46 維持世代恆定！"}, "ordering_stages": [{"id": "Q1", "shortName": "Q1 細胞分裂流程", "title": "關卡 1 / 4｜🧬 體細胞「細胞分裂（2N → 2N）」正確順序（5 步）", "desc": "皮膚擦傷要長出完全相同的新細胞！請排出體細胞進行細胞分裂（1 變 2）的 5 步標準流程！", "trapNote": "💡 提示：細胞分裂只複製 1 次、只分裂 1 次，直接分開複製染色體！", "answer": ["m_2n", "m_dup", "m_mid", "m_sep", "m_2cells"], "cards": [{"id": "m_2n", "label": "🧫 體細胞具成對同源染色體(2N)", "sub": "例：人類皮膚細胞 46 條(23對)"}, {"id": "m_dup", "label": "👯 染色體在核內【複製 1 次】", "sub": "每條變成 X 形複製染色體"}, {"id": "m_mid", "label": "📏 複製染色體排列於細胞中央", "sub": "準備均勻分配至兩側"}, {"id": "m_sep", "label": "↔️ 複製染色體分開移往兩側", "sub": "分裂 1 次不拆散同源配對"}, {"id": "m_2cells", "label": "✅ 形成 2 個完全相同 2N 子細胞", "sub": "用於生長、修補與無性生殖"}], "explain": "細胞分裂口訣：【複製 1 次、分裂 1 次、1 變 2、2N→2N（仍成對且與母細胞完全相同）】！"}, {"id": "Q2", "shortName": "Q2 減數分裂流程", "title": "關卡 2 / 4｜⚔️ 生殖母細胞「減數分裂（2N → N）」正確順序（6 步）", "desc": "卵巢與睪丸要製造染色體減半的卵子與精子！請排出減數分裂（1 變 4）的 6 步標準順序！", "trapNote": "💡 黃金順序：只複製 1 次 → 先分「同源染色體」（減數 I）→ 再分「複製染色體」（減數 II）！", "answer": ["me_dup1", "me_pair", "me_div1", "me_div2", "me_4gam", "me_fert"], "cards": [{"id": "me_dup1", "label": "👯 染色體【只複製 1 次】", "sub": "DNA 含量暫時加倍（46→92）"}, {"id": "me_pair", "label": "🤝 同源染色體兩兩配對排中央", "sub": "來自父方與母方的同源配對"}, {"id": "me_div1", "label": "✂️ 第一次分裂：同源染色體分離", "sub": "染色體套數立刻由 2N 減半為 N！"}, {"id": "me_div2", "label": "✂️ 第二次分裂：複製染色體分離", "sub": "不再複製，直接再次平分"}, {"id": "me_4gam", "label": "🥚 產生 4 個單套配子（N 不成對）", "sub": "人類精子／卵子各含 23 條"}, {"id": "me_fert", "label": "💖 精卵受精恢復 2N 受精卵", "sub": "23＋23＝46 維持物種數目恆定！"}], "explain": "減數分裂口訣：【複製 1 次、連續分裂 2 次（先分同源、再分複製）、1 變 4、2N→N 不成對】！"}, {"id": "Q3", "shortName": "Q3 人類世代染色體", "title": "關卡 3 / 4｜👨‍👩‍👧 人類世代染色體「46 → 23 → 46」生命循環（5 步）", "desc": "為什麼爸爸媽媽各有 46 條染色體，生出來的寶寶還是 46 條？請排出正確的 5 步世代傳承！", "trapNote": "", "answer": ["par_46", "mei_23", "fert_go", "zyg_46", "mit_grow"], "cards": [{"id": "par_46", "label": "👨👩 父母生殖母細胞皆 46 條(23對)", "sub": "雙套成對同源染色體（2N）"}, {"id": "mei_23", "label": "🧪 經減數分裂產 23 條精與卵", "sub": "單套不成對配子（N＝23）"}, {"id": "fert_go", "label": "✨ 精子與卵子結合（受精作用）", "sub": "來自父母的同源染色體重新配對"}, {"id": "zyg_46", "label": "👶 形成 46 條(23對)受精卵", "sub": "恢復雙套 2N 且兼具父母性狀"}, {"id": "mit_grow", "label": "🌱 受精卵經細胞分裂長成個體", "sub": "全身體細胞皆維持 46 條(23對)"}], "explain": "【減數分裂（減半為 N）】搭配【受精作用（恢復為 2N）】維持世代恆定，再靠【細胞分裂】由 1 顆受精卵發育成完整個體！"}, {"id": "Q4", "shortName": "Q4 複製次數陷阱題", "title": "關卡 4 / 4｜⚠️ 會考魔王陷阱題：減數分裂正確特徵清單（5 步＋1 錯誤干擾卡）", "desc": "請選出 5 項完全符合「減數分裂」的正確特徵，小心避開 1 張會考答錯率最高的錯誤干擾卡！", "trapNote": "⚠️ 陷阱注意：牌庫中有 1 張把「染色體複製次數」說錯的干擾卡，千萬別放入！", "answer": ["rep_once", "div_twice", "four_sub", "half_unpair", "in_gonad"], "cards": [{"id": "rep_once", "label": "1️⃣ 染色體【只複製 1 次】", "sub": "與細胞分裂相同皆僅複製 1 次"}, {"id": "div_twice", "label": "2️⃣ 細胞【連續分裂 2 次】", "sub": "先分同源染色體、再分複製染色體"}, {"id": "four_sub", "label": "4️⃣ 1 個母細胞產生 4 個子細胞", "sub": "數量為細胞分裂的兩倍"}, {"id": "half_unpair", "label": "📉 子細胞染色體減半且【不成對】", "sub": "由雙套 2N 變單套 N（無同源對）"}, {"id": "in_gonad", "label": "🎯 發生於生殖器官製造配子", "sub": "動物睪丸卵巢／植物花藥胚珠"}, {"id": "trap_rep2", "label": "🚫 減數分裂前染色體複製 2 次", "sub": "會考頭號陷阱（干擾卡？）"}], "explain": "🔥 會考第一大陷阱：減數分裂染色體絕對【只複製 1 次】！如果複製 2 次再分裂 2 次，子細胞就不會減半了！"}], "labeling_quiz": {"title": "細胞分裂 vs. 減數分裂 × 同源染色體與受精 8 格解剖填圖測驗", "left_panel_title": "細胞分裂與同源染色體概念（①～④）", "right_panel_title": "減數分裂兩次分離與受精恢復（⑤～⑧）", "class7_prompt": "減數分裂最終產生的 4 個單套不成對子細胞（精／卵）⑦ ➔", "class8_prompt": "讓單套精子(N)與卵子(N)結合重新恢復成對 2N 的作用 ⑧ ➔", "items": [{"idx": 0, "num": "①", "id": "dup_once", "label": "染色體複製 1 次", "short": "①複製1次", "hint": "兩種分裂皆僅複製 1 次", "group": "分裂準備"}, {"idx": 1, "num": "②", "id": "mit_sep", "label": "細胞分裂（複製分離・分 1 次）", "short": "②細胞分裂", "hint": "複製染色體直接分離", "group": "細胞分裂"}, {"idx": 2, "num": "③", "id": "two_2n", "label": "2 個 2N 體細胞（與母相同）", "short": "③2個2N細胞", "hint": "生長修補・成對同源", "group": "細胞分裂"}, {"idx": 3, "num": "④", "id": "homolog", "label": "同源染色體（大小形狀成對）", "short": "④同源染色體", "hint": "一條來自父、一條來自母", "group": "染色體構造"}, {"idx": 4, "num": "⑤", "id": "mei_1", "label": "減數第一分裂（同源分離）", "short": "⑤同源分離", "hint": "套數由 2N 減半為 N", "group": "減數分裂"}, {"idx": 5, "num": "⑥", "id": "mei_2", "label": "減數第二分裂（複製分離）", "short": "⑥複製分離", "hint": "不再複製・複製染色體分開", "group": "減數分裂"}, {"idx": 6, "num": "⑦", "id": "four_n", "label": "4 個 N 配子（減半不成對）", "short": "⑦4個N配子", "hint": "精子／卵子・無同源對", "group": "減數分裂"}, {"idx": 7, "num": "⑧", "id": "fertilize", "label": "受精作用（N＋N → 2N）", "short": "⑧受精作用", "hint": "恢復雙套成對維持恆定", "group": "世代恆定"}]}, "worksheet_missions": [{"badge": "MISSION 01｜自學定標", "title": "46＋46 為何還是 46？前測定標", "comic_dialogue": "「爸爸體細胞有 46 條染色體、媽媽也有 46 條！那為什麼受精卵不是 92 條呢？」", "prompt": "1. 人類體細胞有【 ____ 】對（共【 ____ 】條）成對的【 ______ 】染色體。\n2. 預測：要讓精卵結合後維持 46 條，精子和卵子各必須攜帶【 ____ 】條（成對 / 不成對）染色體。", "lines": 2, "answer_key": "1. 23、46、同源。　2. 23、不成對。"}, {"badge": "MISSION 02｜共學實測", "title": "五階段染色分體 DNA 曲線追蹤", "comic_dialogue": "「快把人類生殖母細胞減數分裂到受精的 5 個階段數量填進實驗室，見證 46→92→46→23→46 雲霄飛車！」", "prompt": "登錄 5 階段數據並回答：由 46 變成 92 是因為染色體【 ________ 】；由 46 降到 23 是完成【 ________ 】分裂；再由 23 變回 46 是經過【 ________ 】作用。", "lines": 2, "answer_key": "複製 1 次、減數（第二次）分裂、受精作用。"}, {"badge": "MISSION 03｜互學破迷思", "title": "細胞分裂 vs. 減數分裂終極對照", "comic_dialogue": "「哪一種分裂只複製 1 次？答案是——兩種都只複製 1 次！那差別在哪裡？」", "prompt": "填空對照：細胞分裂＝複製【 __ 】次、分裂【 __ 】次、產生【 __ 】個【 2N / N 】子細胞；減數分裂＝複製【 __ 】次、分裂【 __ 】次、產生【 __ 】個【 2N / N 】配子。", "lines": 2, "answer_key": "細胞分裂：1、1、2、2N；減數分裂：1、2、4、N。"}, {"badge": "MISSION 04｜素養遷移", "title": "果蠅染色體實戰與生命延續思考", "comic_dialogue": "「果蠅體細胞有 4 對（8 條）染色體！來考考你果蠅的皮膚細胞跟精子各有幾條？」", "prompt": "1. 果蠅受精卵有【 __ 】條染色體、精子有【 __ 】條（且【 有 / 沒有 】同源染色體）；皮膚受傷癒合靠【 細胞 / 減數 】分裂。\n2. 用一句話說明「減數分裂＋受精作用」對地球有性生殖生物的雙重意義：", "lines": 2, "answer_key": "1. 8、4、沒有、細胞分裂。　2. 維持物種世代染色體數目恆定，並透過精卵隨機組合增加子代遺傳變異（多樣性）。"}], "slides": [{"title": "七下生物 1-1｜細胞分裂與減數分裂", "subtitle": "國中自然第二冊｜科技輔助自主學習四學模式", "bullets": ["單元核心：染色體與同源染色體 × 細胞分裂 × 減數分裂 × 受精世代恆定", "四學流程：學生自學 → 組內共學 → 組間互學 → 教師導學", "數位工具：五階段 DNA 曲線看板、4 關分裂排序、8 格染色體填圖錯題統計"], "callout": "🧬 染色體雙胞胎特攻隊集合！揭開 46＋46 依然等於 46 的生命密碼！"}, {"title": "今日學習目標與自學定標", "subtitle": "先由 46+46 衝突定標，再用雙色染色體實證兩種分裂差異", "bullets": ["區分體細胞的成對同源染色體（2N）與配子的不成對單套染色體（N）", "比較細胞分裂（1變2・2N→2N）與減數分裂（1變4・2N→N）完整過程", "追蹤人類 46→92→46→23→46 數量變化曲線並破解複製次數迷思"], "callout": "📝 請先在學習單 MISSION 01 預測精子與卵子的染色體數量！"}, {"title": "認識主角：染色體與同源染色體", "subtitle": "藏在細胞核裡的遺傳密碼書", "bullets": ["染色體位於【細胞核】內，由遺傳物質 DNA 與蛋白質構成，平時呈細絲狀，分裂時濃縮成短棒狀", "同源染色體：體細胞中大小、形狀相似且【成對】的染色體（1 條來自父親、1 條來自母親）", "人類體細胞有 23 對（46 條）＝雙套（2N）；果蠅體細胞 4 對（8 條）"], "callout": "💡 必考重點：同一對同源染色體控制「相同性狀」（如單雙眼皮），但不一定完全相同！"}, {"title": "體細胞的影印機：細胞分裂（2N → 2N）", "subtitle": "複製 1 次、分裂 1 次、1 變 2，完全複製貼上！", "bullets": ["步驟：染色體【複製 1 次】→ 排列細胞中央 → 【複製染色體分開】→ 分裂為 2 個子細胞", "結果：2 個子細胞染色體數目與母細胞【完全相同】（2N → 2N，依然成對！）", "功能：多細胞生物的生長發育、細胞更新、傷口癒合、單細胞分裂與無性生殖"], "callout": "🩹 生活連結：跌倒擦傷結痂長出新皮膚、受精卵發育成嬰兒，全都靠細胞分裂！"}, {"title": "配子的減半特攻隊：減數分裂（2N → N）", "subtitle": "複製 1 次、連續分裂 2 次、1 變 4，套數精準減半！", "bullets": ["準備期：染色體依然【只複製 1 次】（千萬別背成複製 2 次！）", "第一次分裂：成對的【同源染色體分離】➔ 染色體套數立刻由 2N 減半為 N！", "第二次分裂：不再複製，直接將【複製染色體分開】➔ 最終產生 4 個單套配子（N，不成對！）"], "callout": "🔥 必背口訣：「減數分裂：複製 1、分裂 2；一分同源、二分複製、1 變 4、不成對！」"}, {"title": "細胞分裂 vs. 減數分裂 終極六維對照表", "subtitle": "會考年年必考的黃金比較題，一張表秒殺！", "bullets": ["染色體複製次數：細胞分裂【1 次】 ｜ 減數分裂【1 次】（完全一樣！）", "細胞分裂次數＆子細胞數：細胞分裂【1 次／2 個】 ｜ 減數分裂【2 次／4 個】", "子細胞染色體與同源對：細胞分裂【2N・成對】 ｜ 減數分裂【N 減半・不成對】", "發生部位：細胞分裂【全身體細胞】 ｜ 減數分裂【生殖器官：睪丸卵巢／花藥胚珠】"], "callout": "⚠️ 魔王警訊：問「複製次數」時，兩者答案都是【1 次】！"}, {"title": "組內共學：五階段染色分體 DNA 曲線實測", "subtitle": "親手畫出會考冠軍曲線 46 → 92 → 46 → 23 → 46！", "bullets": ["用雙色染色體卡模擬 5 階段：①母細胞 46 → ②複製後 92 → ③減數I後 46 → ④配子 23 → ⑤受精卵 46", "登入互動實驗室上傳 5 階段數據，觀察全班同步呈現的「先升、連降兩階、再回升」曲線", "討論：為何配子必須降到 23 條，而不是留在 46 條？"], "callout": "📊 數據洞察：兩次連續下降（92→46→23）正是「只複製 1 次、連分 2 次」的鐵證！"}, {"title": "組間互學一：4 關分裂流程與陷阱排序", "subtitle": "徹底分清同源分離與複製分離的先後順序！", "bullets": ["Q1 細胞分裂 5 步｜Q2 減數分裂 6 步", "Q3 人類世代 46→23→46 循環 5 步｜Q4 複製次數陷阱題（揪出複製 2 次假牌！）", "大螢幕即時呈現全班答對率並進行跨組討論"], "callout": "🎮 切換「🧠 科學路徑排序遊戲」，挑戰 4 關滿分！"}, {"title": "組間互學二：8 格分裂比較解剖填圖診斷", "subtitle": "即時統計全班各題錯題人數，消滅圖形混淆！", "bullets": ["對照「細胞分裂（上）vs. 減數分裂（下）」染色體圖解完成 ①～⑧ 填圖", "看板立即依「錯題人數高→低」顯示紅字高錯題與名單", "由全對組別上台指認：看子細胞裡有沒有「長短形狀成對」就能秒判 2N 還是 N！"], "callout": "🩻 切換「🩻 8 格圖解填圖測驗」，挑戰全班零錯題！"}, {"title": "識圖秒殺絕招：如何一眼分辨細胞圖？", "subtitle": "考卷畫出 4 顆細胞圓圈時的三秒判斷法", "bullets": ["步驟 1 數成對：圖中長短相同、顏色一深一淺成對出現 ➔ 必為【雙套體細胞（2N）】", "步驟 2 看不成對：每種長短形狀都只有單獨 1 條 ➔ 必為【單套配子（N）】（減數分裂產物）", "步驟 3 看 X 形：出現兩條相連的 X 形染色體 ➔ 代表正在【複製後準備分裂中】！"], "callout": "👀 實戰演練：果蠅體細胞 4 對(8條)，若圖中只有 4 條長短皆不同的單條染色體，它就是果蠅配子！"}, {"title": "生活素養連結：減數分裂異常與遺傳多樣性", "subtitle": "精準分裂守護健康，隨機配對創造獨一無二的你", "bullets": ["同一對父母生下的兄弟姊妹長相不同：因減數分裂同源染色體隨機分配＋精卵隨機受精！", "若減數分裂時第 21 對同源染色體未正常分離，會使受精卵多 1 條（47 條），形成唐氏症", "減數分裂＋受精作用＝既維持物種染色體恆定，又賦予演化適應的豐富變異"], "callout": "🌟 生命讚嘆：每一次精準的染色體分離，都是生命延續數億年的奇蹟！"}, {"title": "課堂總結與課後線上議課", "subtitle": "自主學習四學檢核與反思", "bullets": ["今日完成：五階段 DNA 曲線實測、4 關分裂排序、8 格染色體比較填圖", "請完成《染色體雙胞胎特攻隊》學習單 MISSION 04 果蠅實戰與自評", "感謝觀課師長指導，敬請掃碼填寫線上議課建議表！"], "callout": "🏆 染色體雙胞胎特攻隊任務大成功！"}]};
+    const STORAGE_API = 'srl_gas_api_url_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_EXP = 'srl_loc_exp_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_ORD = 'srl_loc_ord_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_LBL = 'srl_loc_lbl_' + (UNIT_CONFIG.unit_id || 'default');
+
+    let gasApiUrl = '';
+    let cloudData = { experiment:{records:[]}, pathway:{records:[]}, labeling:{records:[]} };
+    let dashTab = 'label';
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shuffle = a => { const x = a.slice(); for (let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+    const getLoc = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+    const saveLoc = (k, rec) => { const l = getLoc(k); l.unshift(rec); localStorage.setItem(k, JSON.stringify(l.slice(0, 100))); };
+
+    // Init Header & Mode Switch
+    document.getElementById('labTitle').textContent = `⚡ ${UNIT_CONFIG.title}｜互動實驗室`;
+    document.getElementById('labSub').textContent = `${UNIT_CONFIG.grade} • ${UNIT_CONFIG.chapter}`;
+    function setMode(m) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.className = 'mode-btn' + (b.dataset.mode === m ? (m==='exp'?' act-exp':(m==='order'?' act-ord':' act-lbl')) : '');
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${m}`));
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // --- MODE 1: Experiment ---
+    const expCfg = UNIT_CONFIG.experiment || { name:'實驗登錄', unit_label:'', instruction:'', sample_values:[10,9,8,7,6], trend_hint:'' };
+    document.getElementById('expTitle').textContent = `📏 ${expCfg.name}`;
+    document.getElementById('expDesc').textContent = expCfg.instruction;
+    document.getElementById('expInputs').innerHTML = [0,1,2,3,4].map(i => `<div class="trial-box"><label style="font-size:0.8rem;color:#bbf7d0;">第 ${i+1} 次 (${esc(expCfg.unit_label)})</label><input type="number" step="any" id="ev-${i}" placeholder="數值" /></div>`).join('');
+    const evInputs = [0,1,2,3,4].map(i => document.getElementById(`ev-${i}`));
+    function recalcExp() {
+      const vs = evInputs.map(el => parseFloat(el.value));
+      if (vs.every(v => !isNaN(v))) {
+        const avg = vs.reduce((a,b)=>a+b,0)/5;
+        const sd = Math.sqrt(vs.reduce((a,v)=>a+Math.pow(v-avg,2),0)/5);
+        const diff = vs[4] - vs[0];
+        document.getElementById('expAvg').textContent = `${avg.toFixed(1)} ${expCfg.unit_label}`;
+        document.getElementById('expSd').textContent = `±${sd.toFixed(1)}`;
+        document.getElementById('expDiff').textContent = `${diff>0?'+':''}${diff.toFixed(1)}`;
+        document.getElementById('expHint').textContent = expCfg.trend_hint || '已計算完成';
+      }
+    }
+    evInputs.forEach(el => el.addEventListener('input', recalcExp));
+    document.getElementById('fillSampleBtn').addEventListener('click', () => { (expCfg.sample_values||[240,225,212,200,190]).forEach((v,i)=>{ evInputs[i].value = v; }); recalcExp(); });
+    document.getElementById('clearExpBtn').addEventListener('click', () => { evInputs.forEach(e=>e.value=''); document.getElementById('expAvg').textContent='--'; });
+    document.getElementById('uploadExpBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const times = evInputs.map(el => parseFloat(el.value));
+      const msg = document.getElementById('expMsg');
+      if (!name || times.some(isNaN)) { msg.className='feedback err show'; msg.textContent='⚠️ 請填妥姓名與全部 5 次數值！'; return; }
+      const avg = Number((times.reduce((a,b)=>a+b,0)/5).toFixed(1)), diff51 = Number((times[4]-times[0]).toFixed(1));
+      const rec = { seat, name, modeLabel: expCfg.name, times, avg, diff51 };
+      saveLoc(LKEY_EXP, rec);
+      if (gasApiUrl) {
+        try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...rec, mode:'experiment' }) }); } catch(_) {}
+      }
+      msg.className='feedback ok show'; msg.textContent=`✅ ${name} 的五次實驗數據（平均 ${avg} ${expCfg.unit_label}）已送出！`;
+    });
+
+    // --- MODE 2: Ordering Game (4 Stages) ---
+    const STAGES = UNIT_CONFIG.ordering_stages || [];
+    let ordIdx = 0, ordBanks = STAGES.map(s => shuffle(s.cards)), ordPlaced = STAGES.map(s => new Array(s.answer.length).fill(null));
+    let ordChecked = STAGES.map(() => false), ordFirst = STAGES.map(() => null), ordStart = Date.now();
+    function renderOrder() {
+      const st = STAGES[ordIdx]; if (!st) return;
+      const cmap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+      document.getElementById('ordTabs').innerHTML = STAGES.map((s,i) => {
+        const icon = ordFirst[i]===true?'✅':(ordFirst[i]===false?'❌':(i===ordIdx?'🔵':'⚪'));
+        return `<button class="btn ${i===ordIdx?'pink':'outline'}" data-os="${i}" type="button" style="justify-content:space-between;"><span>${esc(s.shortName)}</span><span>${icon}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => { ordIdx = Number(b.dataset.os); renderOrder(); }));
+      document.getElementById('ordTitle').textContent = st.title;
+      document.getElementById('ordDesc').textContent = st.desc;
+      document.getElementById('ordTrap').textContent = st.trapNote || '';
+      const pl = ordPlaced[ordIdx], chk = ordChecked[ordIdx];
+      document.getElementById('ordSlots').innerHTML = pl.map((cid, i) => {
+        const c = cid ? cmap[cid] : null;
+        const cls = 'slot' + (c?' filled':'') + (chk?(cid===st.answer[i]?' ok':' err'):'');
+        return `${i>0?'<span style="color:var(--pink);font-weight:900;">➔</span>':''}<div class="${cls}" data-rm="${i}"><div style="font-size:0.7rem;color:var(--muted);">步驟 ${i+1}</div><div style="font-weight:800;font-size:0.84rem;">${c?esc(c.label):'點下方卡片'}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-rm]').forEach(el => el.addEventListener('click', () => { pl[Number(el.dataset.rm)] = null; ordChecked[ordIdx] = false; renderOrder(); }));
+      const used = new Set(pl.filter(Boolean));
+      document.getElementById('ordBank').innerHTML = ordBanks[ordIdx].filter(c => !used.has(c.id)).map(c =>
+        `<button class="chip" data-add="${c.id}" type="button">${esc(c.label)}<div style="font-size:0.7rem;color:var(--muted);">${esc(c.sub||'')}</div></button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">卡片已全部填入空格！</span>';
+      document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+        const ei = pl.indexOf(null); if (ei >= 0) { pl[ei] = b.dataset.add; ordChecked[ordIdx] = false; renderOrder(); }
+      }));
+      const fb = document.getElementById('ordFb');
+      if (chk) {
+        const ok = pl.every((id, i) => id === st.answer[i]);
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        fb.innerHTML = (ok ? '<strong>🎉 本關排序完全正確！</strong> ' : '<strong>❌ 部分順序有誤！</strong> ') + `<br/>💡 解析：${esc(st.explain)}`;
+      } else fb.className = 'feedback';
+      document.getElementById('ordNextBtn').style.display = (chk && ordIdx < STAGES.length - 1) ? 'inline-flex' : 'none';
+      document.getElementById('ordUploadBtn').style.display = ordFirst.every(v => v !== null) ? 'inline-flex' : 'none';
+    }
+    document.getElementById('ordCheckBtn').addEventListener('click', () => {
+      const st = STAGES[ordIdx], pl = ordPlaced[ordIdx];
+      if (pl.some(v => v === null)) { const fb=document.getElementById('ordFb'); fb.className='feedback show err'; fb.textContent='⚠️ 請將全部空格排滿再送出檢查！'; return; }
+      const ok = pl.every((id, i) => id === st.answer[i]);
+      ordChecked[ordIdx] = true;
+      if (ordFirst[ordIdx] === null) ordFirst[ordIdx] = ok;
+      renderOrder();
+    });
+    document.getElementById('ordClearBtn').addEventListener('click', () => { ordPlaced[ordIdx] = new Array(STAGES[ordIdx].answer.length).fill(null); ordChecked[ordIdx] = false; renderOrder(); });
+    document.getElementById('ordNextBtn').addEventListener('click', () => { if (ordIdx < STAGES.length - 1) { ordIdx++; renderOrder(); } });
+    document.getElementById('ordUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('ordFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = ordFirst.map(Boolean), cc = results.filter(Boolean).length, acc = Math.round((cc / STAGES.length) * 100);
+      const mis = STAGES.filter((_,i)=>!results[i]).map(s=>s.shortName).join('、') || '✨ 全對';
+      const rec = { seat, name, results, correctCount: cc, accuracy: acc, durationSec: Math.floor((Date.now()-ordStart)/1000), misconception: mis };
+      saveLoc(LKEY_ORD, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'pathway', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的排序測驗（${cc}/${STAGES.length} 題正確，${acc}%）已送出至全班看板！`;
+    });
+
+    // --- MODE 3: 8-Blank Labeling Quiz (With Wrong-Count Analytics) ---
+    const LCFG = UNIT_CONFIG.labeling_quiz || { title:'8 格填圖測驗', items:[] };
+    const LITEMS = LCFG.items || [];
+    const LMAP = Object.fromEntries(LITEMS.map(it => [it.id, it]));
+    let lblBank = shuffle(LITEMS), lblPlaced = new Array(LITEMS.length).fill(null), lblSel = 0, lblChecked = false, lblFirst = null, lblStart = Date.now();
+    document.getElementById('lblMainTitle').textContent = `🩻 ${LCFG.title}`;
+    document.getElementById('lblLeftTitle').textContent = LCFG.left_panel_title || '區塊一（①～③ ＋ ⑦）';
+    document.getElementById('lblRightTitle').textContent = LCFG.right_panel_title || '區塊二（④～⑥ ＋ ⑧）';
+
+    function renderLabelQuiz() {
+      const makeSlotHtml = idx => {
+        const it = LITEMS[idx]; if (!it) return '';
+        const pid = lblPlaced[idx], pObj = pid ? LMAP[pid] : null;
+        const ok = lblChecked && pid === it.id, err = lblChecked && pid !== it.id;
+        const cls = 'lbl-slot' + (pObj?' filled':'') + (idx===lblSel&&!lblChecked?' sel':'') + (ok?' ok':'') + (err?' err':'');
+        return `<div class="${cls}" data-ls="${idx}"><div><strong style="color:#5eead4;">${esc(it.num)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(it.hint)})</span></div><div style="text-align:right;"><strong style="color:#fff;">${pObj?esc(pObj.label):'點擊填入'}</strong>${err?`<div style="font-size:0.7rem;color:#fde047;">正解：${esc(it.label)}</div>`:''}</div></div>`;
+      };
+      document.getElementById('lblLeftSlots').innerHTML = [0,1,2,6].map(makeSlotHtml).join('');
+      document.getElementById('lblRightSlots').innerHTML = [3,4,5,7].map(makeSlotHtml).join('');
+      document.querySelectorAll('[data-ls]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.ls);
+        if (lblPlaced[i]) { lblPlaced[i] = null; lblSel = i; lblChecked = false; } else { lblSel = i; }
+        renderLabelQuiz();
+      }));
+      const used = new Set(lblPlaced.filter(Boolean));
+      document.getElementById('lblBank').innerHTML = lblBank.filter(it => !used.has(it.id)).map(it =>
+        `<button class="chip" data-lc="${it.id}" type="button">${esc(it.label)}</button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">全部 8 張標籤已填入，請點「✅ 送出 8 格填圖批改」！</span>';
+      document.querySelectorAll('[data-lc]').forEach(b => b.addEventListener('click', () => {
+        const target = (lblSel >= 0 && !lblPlaced[lblSel]) ? lblSel : lblPlaced.indexOf(null);
+        if (target >= 0) { lblPlaced[target] = b.dataset.lc; lblChecked = false; const nx = lblPlaced.indexOf(null); lblSel = nx >= 0 ? nx : -1; renderLabelQuiz(); }
+      }));
+    }
+    document.getElementById('lblCheckBtn').addEventListener('click', () => {
+      const fb = document.getElementById('lblFb');
+      if (lblPlaced.some(v => v === null)) { fb.className='feedback show err'; fb.textContent='⚠️ 請將全部 8 格填完再批改！'; return; }
+      lblChecked = true;
+      const res = LITEMS.map((it, i) => lblPlaced[i] === it.id);
+      if (!lblFirst) lblFirst = res;
+      const cc = res.filter(Boolean).length, wc = res.length - cc;
+      const missed = LITEMS.filter((_,i)=>!res[i]).map(it=>it.short).join('、');
+      fb.className = 'feedback show ' + (wc === 0 ? 'ok' : 'err');
+      fb.innerHTML = wc === 0 ? '<strong>🎉 全部 8 格完全正確（100 分）！</strong> 請點擊送出匯入全班看板！' : `<strong>📋 批改完成：答對 ${cc}/8 格，錯 ${wc} 題（${esc(missed)}）</strong>，紅框處已顯示正確答案！`;
+      document.getElementById('lblUploadBtn').style.display = 'inline-flex';
+      renderLabelQuiz();
+    });
+    document.getElementById('lblClearBtn').addEventListener('click', () => { lblPlaced.fill(null); lblSel=0; lblChecked=false; lblFirst=null; document.getElementById('lblFb').className='feedback'; document.getElementById('lblUploadBtn').style.display='none'; renderLabelQuiz(); });
+    document.getElementById('lblUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('lblFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = lblFirst.slice(0, 8), cc = results.filter(Boolean).length, wc = 8 - cc, score = Number(((cc/8)*100).toFixed(1));
+      const wrongSummary = wc ? '錯：' + LITEMS.filter((_,i)=>!results[i]).map(it=>it.short).join('、') : '✨ 8格全對';
+      const rec = { seat, name, results, correctCount: cc, wrongCount: wc, score, durationSec: Math.floor((Date.now()-lblStart)/1000), wrongSummary };
+      saveLoc(LKEY_LBL, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'labeling', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的填圖成績（答對 ${cc}/8、錯 ${wc} 題）已計入全班錯題人數統計！`;
+    });
+
+    // --- Unified Class Dashboard Modal ---
+    async function syncCloud() {
+      if (!gasApiUrl) { renderDash(); return; }
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const d = await (await fetch(`${gasApiUrl}${sep}type=admin_summary&_t=${Date.now()}`, { redirect:'follow' })).json();
+        if (d.ok) cloudData = d;
+      } catch(_) {}
+      renderDash();
+    }
+    const getList = (key, locKey) => (cloudData[key] && cloudData[key].records && cloudData[key].records.length) ? cloudData[key].records : getLoc(locKey);
+    function renderDash() {
+      document.querySelectorAll('#dashTabs button').forEach(b => b.className = 'btn ' + (b.dataset.dt===dashTab?'primary':'outline'));
+      const box = document.getElementById('dashContent');
+      if (dashTab === 'label') {
+        const list = getList('labeling', LKEY_LBL), n = list.length;
+        const wc = [0,0,0,0,0,0,0,0], wNames = [[],[],[],[],[],[],[],[]];
+        list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok){ wc[i]++; wNames[i].push(r.name); } }));
+        const ranked = LITEMS.map((it,i)=>({ it, w:wc[i], pct:n?Math.round((wc[i]/n)*100):0, names:wNames[i] })).sort((a,b)=>b.w-a.w);
+        box.innerHTML = `<div class="grid-4"><div class="kpi"><div>作答人數</div><div class="k-v" style="color:var(--teal);">${n} 人</div></div><div class="kpi"><div>平均得分</div><div class="k-v" style="color:var(--green);">${n?(list.reduce((a,r)=>a+Number(r.score||0),0)/n).toFixed(1):'--'} 分</div></div><div class="kpi"><div>🚨 錯題最多</div><div class="k-v" style="color:#ff7b93;font-size:1rem;">${ranked[0]&&ranked[0].w>0?`${ranked[0].it.short}(錯${ranked[0].w}人)`:'無錯題'}</div></div><div class="kpi"><div>8 格全對</div><div class="k-v">${list.filter(r=>r.wrongCount===0).length} 人</div></div></div>` +
+          `<div class="grid-2">${ranked.map(x=>`<div style="background:rgba(30,41,59,0.85);border-left:4px solid ${x.pct>=30?'#ff3b5c':(x.pct>=15?'#facc15':'#4ade80')};border-radius:9px;padding:8px 10px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;"><strong>${esc(x.it.short)}</strong><strong>錯 ${x.w} 人 (${x.pct}%)</strong></div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">答錯名單：${x.names.length?esc(x.names.join('、')):'全員答對！'}</div></div>`).join('')}</div>` +
+          (n ? `<table><thead><tr><th>座號</th><th>姓名</th>${LITEMS.map(it=>`<th>${it.num}</th>`).join('')}<th>錯題數</th><th>得分</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).slice(0,8).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:#ff7b93;font-weight:800;">錯${r.wrongCount}題</td><td>${r.score}</td></tr>`).join('')}</tbody></table>` : '');
+      } else if (dashTab === 'order') {
+        const list = getList('pathway', LKEY_ORD), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th>${STAGES.map(s=>`<th>${esc(s.shortName)}</th>`).join('')}<th>正確率</th><th>診斷</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:var(--pink);font-weight:800;">${r.accuracy}%</td><td>${esc(r.misconception)}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無排序測驗紀錄，可點上方「🧪 預覽 20 人示範數據」。</p>';
+      } else {
+        const list = getList('experiment', LKEY_EXP), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th><th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th><th>平均</th><th>第5-第1</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.times||[]).map(t=>`<td>${t}</td>`).join('')}<td style="color:var(--green);font-weight:800;">${r.avg}</td><td>${r.diff51}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無實驗數據。</p>';
+      }
+    }
+
+    function openDash(t) { dashTab = t || dashTab; document.getElementById('dashModal').classList.add('open'); syncCloud(); }
+    document.getElementById('openDashBtn').addEventListener('click', () => openDash());
+    document.getElementById('ordOpenDashBtn').addEventListener('click', () => openDash('order'));
+    document.getElementById('lblOpenDashBtn').addEventListener('click', () => openDash('label'));
+    document.getElementById('closeDashBtn').addEventListener('click', () => document.getElementById('dashModal').classList.remove('open'));
+    document.querySelectorAll('#dashTabs button').forEach(b => b.addEventListener('click', () => { dashTab = b.dataset.dt; renderDash(); }));
+    document.getElementById('dashRefreshBtn').addEventListener('click', syncCloud);
+    document.getElementById('dashDemoBtn').addEventListener('click', () => {
+      const names = ['陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰','許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇'];
+      cloudData.labeling.records = names.map((nm,i)=>{ const r=[i%10!==0,i%7!==1,i%5!==2,i%4!==0,i%3!==1,i%3!==2,i%4!==1,i%4!==1]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, wrongCount:8-cc, score:Number(((cc/8)*100).toFixed(1)) }; });
+      cloudData.pathway.records = names.map((nm,i)=>{ const r=[i%6!==0,i%8!==1,i%4!==2,i%3!==0]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, accuracy:Math.round((cc/4)*100), misconception:cc===4?'✨全對':'部分順序有誤' }; });
+      cloudData.experiment.records = names.map((nm,i)=>{ const sv=expCfg.sample_values||[240,225,212,200,190]; const ts=sv.map(v=>Math.round(v+(i%5)*6)); const avg=Number((ts.reduce((a,b)=>a+b,0)/5).toFixed(1)); return { seat:`${i+1}號`, name:nm, times:ts, avg, diff51:ts[4]-ts[0] }; });
+      renderDash();
+    });
+    document.getElementById('dashCsvBtn').addEventListener('click', () => {
+      const list = getList('labeling', LKEY_LBL); if (!list.length) return;
+      const wc = [0,0,0,0,0,0,0,0]; list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok) wc[i]++; }));
+      const rows = ['題號部位,錯題人數,錯誤率(%)', ...LITEMS.map((it,i)=>`${it.short},${wc[i]},${((wc[i]/list.length)*100).toFixed(1)}%`), '', '座號,姓名,錯題數,得分', ...list.map(r=>`${r.seat},${r.name},${r.wrongCount},${r.score}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'})); a.download = `${UNIT_CONFIG.title}_錯題人數統計.csv`; a.click();
+    });
+
+    // Boot
+    const ps = new URLSearchParams(window.location.search);
+    if (ps.get('api') && ps.get('api').startsWith('https://script.google.com/')) { gasApiUrl = ps.get('api').trim(); localStorage.setItem(STORAGE_API, gasApiUrl); }
+    else gasApiUrl = (localStorage.getItem(STORAGE_API) || '').trim();
+    renderOrder(); renderLabelQuiz();
+    if (['exp','order','label'].includes(ps.get('mode'))) setMode(ps.get('mode'));
+  </script>
+</body>
+</html>
